@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rutina Diària</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-512.png">
+  <meta name="theme-color" content="#000000">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #000;
+      color: #e5e7eb;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title {
+      flex: 1;
+      font-size: 1rem;
+      color: #9ca3af;
+    }
+
+    .gear-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid #34d399;
+      background: none;
+      color: #34d399;
+      font-size: 1.1rem;
+      display: grid;
+      place-content: center;
+      cursor: pointer;
+    }
+
+    input[type="date"] {
+      display: none;
+    }
+
+    .card {
+      background: #121212;
+      border-radius: 16px;
+      padding: 12px 0;
+    }
+
+    .progress-bar-container {
+      padding: 12px 16px;
+      border-bottom: 1px solid #1f2933;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      color: #9ca3af;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: #1f2933;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #34d399, #3b82f6);
+      border-radius: 3px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    .rest-mode {
+      padding: 20px 16px;
+      font-size: 1rem;
+      color: #9ca3af;
+      text-align: center;
+    }
+
+    .task {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      border-top: 1px solid #1f2933;
+      transition: opacity 0.2s ease;
+    }
+
+    .task:first-child {
+      border-top: none;
+    }
+
+    .task input {
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #6b7280;
+      display: grid;
+      place-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .task input:checked {
+      background: #34d399;
+      border-color: #34d399;
+    }
+
+    .task input:checked::after {
+      content: "✓";
+      color: #000;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .task.completed {
+      opacity: 0.6;
+    }
+
+    .task.completed span {
+      text-decoration: line-through;
+      color: #6b7280;
+    }
+
+    .task input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .sub {
+      font-size: 0.85rem;
+      color: #9ca3af;
+    }
+
+    #doneBtn {
+      margin-top: 8px;
+      padding: 16px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #34d399, #3b82f6);
+      color: #000;
+      opacity: 0.4;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    #doneBtn.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #doneBtn.completed {
+      background: #1f2933;
+      color: #6b7280;
+      opacity: 1;
+      cursor: not-allowed;
+    }
+
+    .quote-container {
+      padding: 20px 16px;
+      text-align: center;
+      position: relative;
+    }
+
+    .stats-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #1f2933;
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 1.05rem;
+    }
+
+    .stat-item.main {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: #34d399;
+    }
+
+    .streak-message {
+      font-size: 0.8rem;
+      color: #6b7280;
+      font-style: italic;
+      margin-top: 4px;
+    }
+
+    .stat-label {
+      color: #9ca3af;
+      font-size: 0.9rem;
+    }
+
+    .stat-value {
+      color: #e5e7eb;
+      font-weight: 600;
+    }
+
+    .quote {
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: #e5e7eb;
+      margin-bottom: 12px;
+    }
+
+    .refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 1px solid #34d399;
+      background: none;
+      color: #34d399;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .refresh-btn:active {
+      transform: scale(0.95);
+      background: rgba(52, 211, 153, 0.1);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="header">
+    <div class="title" id="todayText"></div>
+    <button class="gear-btn" id="gearBtn">⚙</button>
+    <input type="date" id="datePicker">
+  </div>
+
+  <div class="card" id="mainCard"></div>
+
+  <button id="doneBtn">HE FET TOT 🚀</button>
+
+  <div class="card">
+    <div class="quote-container">
+      <div class="stats-section">
+        <div class="stat-item main" id="streakStat"></div>
+        <div class="streak-message" id="streakMessage"></div>
+        <div class="stat-item" id="successStat"></div>
+      </div>
+      <div class="quote" id="quote"></div>
+      <button class="refresh-btn" id="refreshQuote">🔄 Nova frase</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    const BASE_DATE = new Date("2026-01-08");
+    const LAT = 41.6176, LON = 0.6200;
+
+    const DAYS_CA = [
+      "Diumenge",
+      "Dilluns",
+      "Dimarts",
+      "Dimecres",
+      "Dijous",
+      "Divendres",
+      "Dissabte"
+    ];
+
+    const QUOTES = [
+      "Make content so good people can't ignore it",
+      "Every dollar is a soldier. Deploy them wisely",
+      "The thumbnail is 90% of the battle",
+      "If you're not obsessed, you're already losing",
+      "Your first 100 videos will suck. Make them anyway",
+      "Study the algorithm like your life depends on it",
+      "Retention is king. Hook them in 3 seconds or lose them forever",
+      "Don't make videos for yourself. Make them for the audience",
+      "Outwork everyone. There's no shortcut to winning",
+      "Test everything. Data beats opinions",
+      "The best time to start was yesterday. The second best is now",
+      "Scale what works. Kill what doesn't",
+      "Hire people smarter than you",
+      "Spend money to make better content, not to look rich",
+      "Consistency beats talent when talent doesn't show up",
+      "Your competition is uploading while you're sleeping",
+      "The only thing stopping you is you",
+      "Good ideas are worthless. Execution is everything",
+      "If it's not a hell yes, it's a no",
+      "Clickbait is fine if you deliver on the promise",
+      "Invest every penny back into content",
+      "You don't need permission. Just start",
+      "Make mistakes faster than everyone else",
+      "Obsess over the details others ignore",
+      "Build a team that believes in the vision",
+      "Success is rented, not owned. Rent is due every day",
+      "The best marketing is a great product",
+      "Be 1% better every day and when you look back, you'll be unrecognizable",
+      "Most people quit right before things get crazy",
+      "If you're comfortable, you're not growing",
+      "Small daily improvements over time lead to stunning results",
+      "Don't wait for opportunity. Create it",
+      "The audience can smell fake from a mile away",
+      "Go all in or don't go at all",
+      "Your content is only as good as your weakest link",
+      "Reinvest everything. Compound your growth",
+      "Speed matters. Ship it and iterate",
+      "No one cares about your excuses. They care about results",
+      "Make the best video on that topic or don't make it at all"
+    ];
+
+    let today = new Date();
+    let currentQuoteIndex = 0;
+
+    const mainCard = document.getElementById("mainCard");
+    const doneBtn = document.getElementById("doneBtn");
+    const streakStat = document.getElementById("streakStat");
+    const streakMessage = document.getElementById("streakMessage");
+    const successStat = document.getElementById("successStat");
+    const quoteEl = document.getElementById("quote");
+    const refreshQuoteBtn = document.getElementById("refreshQuote");
+
+    // Vibration helper
+    function vibrate(pattern) {
+      if (navigator.vibrate) {
+        navigator.vibrate(pattern);
+      }
+    }
+
+    function daysBetween(a, b) {
+      return Math.floor((a - b) / 86400000);
+    }
+
+    function getDateKey(date) {
+      return date.toISOString().split('T')[0];
+    }
+
+    function isWeekday(date) {
+      const day = date.getDay();
+      return day !== 5 && day !== 6;
+    }
+
+    function countWorkdaysSince(startDate) {
+      let count = 0;
+      let current = new Date(startDate);
+      const todayKey = getDateKey(today);
+      
+      while (getDateKey(current) <= todayKey) {
+        if (isWeekday(current)) {
+          count++;
+        }
+        current.setDate(current.getDate() + 1);
+      }
+      
+      return count;
+    }
+
+    function calculateSuccessRate() {
+      const completed = JSON.parse(localStorage.getItem('completed') || '{}');
+      const totalCompleted = Object.keys(completed).length;
+      const totalWorkdays = countWorkdaysSince(BASE_DATE);
+      
+      if (totalWorkdays === 0) return 0;
+      
+      return (totalCompleted / totalWorkdays) * 100;
+    }
+
+    function getStreakMessage(streak) {
+      if (streak === 0) return "Just getting started 💪";
+      if (streak <= 2) return "Keep pushing 🔥";
+      if (streak <= 6) return "Building momentum 📈";
+      if (streak <= 13) return "This is a habit now 🎯";
+      if (streak <= 29) return "Absolutely crushing it 💥";
+      return "Unstoppable legend 🚀";
+    }
+
+    function renderHeader() {
+      const day = today.getDay();
+      document.getElementById("todayText").textContent =
+        `Hola Arnau, avui és: ${DAYS_CA[day]} ${today.getDate()}`;
+    }
+
+    function updateProgressBar() {
+      const inputs = [...document.querySelectorAll(".task input")];
+      const completed = inputs.filter(i => i.checked).length;
+      const total = inputs.length;
+      const percentage = total > 0 ? (completed / total) * 100 : 0;
+
+      const progressFill = document.querySelector(".progress-fill");
+      const progressText = document.querySelector(".progress-info span");
+      
+      if (progressFill) {
+        progressFill.style.width = `${percentage}%`;
+      }
+      
+      if (progressText) {
+        progressText.textContent = `${completed}/${total}`;
+      }
+    }
+
+    function addTask(text, sub = "") {
+      const div = document.createElement("div");
+      div.className = "task";
+
+      const input = document.createElement("input");
+      input.type = "checkbox";
+
+      const label = document.createElement("div");
+      label.innerHTML = `<span>${text}</span>${sub ? `<div class="sub">${sub}</div>` : ""}`;
+
+      input.onchange = () => {
+        div.classList.toggle("completed", input.checked);
+        vibrate(10); // Vibración sutil
+        updateProgressBar();
+        checkAllDone();
+      };
+
+      div.append(input, label);
+      mainCard.appendChild(div);
+    }
+
+    async function checkWeather() {
+      try {
+        const res = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=precipitation_probability_max&timezone=auto`
+        );
+        const data = await res.json();
+        if (data.daily.precipitation_probability_max[1] > 40) {
+          addTask("Posar el paraigua");
+        }
+      } catch {}
+    }
+
+    function buildTasks() {
+      const day = today.getDay();
+      const diff = daysBetween(today, BASE_DATE);
+
+      // Progress bar
+      const progressBar = document.createElement("div");
+      progressBar.className = "progress-bar-container";
+      progressBar.innerHTML = `
+        <div class="progress-info">
+          <span>0/0</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill"></div>
+        </div>
+      `;
+      mainCard.appendChild(progressBar);
+
+      // TASQUES BASE
+      addTask("Dutxar-se");
+      addTask("Motxilla");
+      addTask("Preparar roba");
+
+      // BOSSES
+      if (day === 0) addTask("Fer la bossa del gimnàs", "Per a demà (dilluns)");
+      if (day === 1) addTask("Fer la bossa de natació", "Per a demà (dimarts)");
+      if (day === 2) addTask("Fer la bossa del gimnàs", "Per a demà (dimecres)");
+
+      // CICLES
+      if (diff >= 0) {
+        if (diff % 3 === 0) addTask("Depilar bigoti");
+        if (day === 0) addTask("Tall d'ungles de les mans");
+        if (diff % 14 === 0) addTask("Tall d'ungles dels peus");
+      }
+
+      checkWeather();
+      updateProgressBar();
+    }
+
+    function checkAllDone() {
+      const inputs = [...document.querySelectorAll(".task input")];
+      const allDone = inputs.every(i => i.checked);
+      const dateKey = getDateKey(today);
+      const completed = JSON.parse(localStorage.getItem('completed') || '{}');
+      
+      if (completed[dateKey]) {
+        doneBtn.classList.remove("active");
+      } else {
+        doneBtn.classList.toggle("active", allDone);
+      }
+    }
+
+    function isDayCompleted() {
+      const dateKey = getDateKey(today);
+      const completed = JSON.parse(localStorage.getItem('completed') || '{}');
+      return completed[dateKey] === true;
+    }
+
+    function updateStats() {
+      const streak = JSON.parse(localStorage.getItem("streak") || '{"count":0}');
+      const successRate = calculateSuccessRate();
+      
+      streakStat.textContent = `🔥 ${streak.count} dies sense fallar`;
+      streakMessage.textContent = getStreakMessage(streak.count);
+      successStat.innerHTML = `📈 Taxa d'èxit: <span class="stat-value">${successRate.toFixed(2)}%</span>`;
+    }
+
+    function showRandomQuote() {
+      currentQuoteIndex = Math.floor(Math.random() * QUOTES.length);
+      quoteEl.textContent = QUOTES[currentQuoteIndex];
+    }
+
+    function renderApp() {
+      mainCard.innerHTML = "";
+      renderHeader();
+
+      const day = today.getDay();
+
+      if (day === 5 || day === 6) {
+        mainCard.innerHTML = '<div class="rest-mode">Mode descans activat 🛌 Avui no compta.</div>';
+        doneBtn.style.display = "none";
+        updateStats();
+        showRandomQuote();
+        return;
+      }
+
+      doneBtn.style.display = "block";
+      buildTasks();
+
+      const dayCompleted = isDayCompleted();
+
+      if (dayCompleted) {
+        const inputs = document.querySelectorAll(".task input");
+        inputs.forEach(input => {
+          input.checked = true;
+          input.disabled = true;
+          input.closest('.task').classList.add('completed');
+        });
+        
+        updateProgressBar();
+        
+        doneBtn.textContent = "✅ JA HO HAS FET AVUI";
+        doneBtn.classList.remove("active");
+        doneBtn.classList.add("completed");
+        doneBtn.onclick = null;
+      } else {
+        doneBtn.textContent = "HE FET TOT 🚀";
+        doneBtn.classList.remove("completed");
+        checkAllDone();
+        
+        doneBtn.onclick = () => {
+          const dateKey = getDateKey(today);
+          const completed = JSON.parse(localStorage.getItem('completed') || '{}');
+          
+          if (completed[dateKey]) {
+            vibrate([50, 50, 50]); // Vibración de "error"
+            return;
+          }
+          
+          completed[dateKey] = true;
+          localStorage.setItem('completed', JSON.stringify(completed));
+          
+          vibrate([50, 100, 50, 100]); // Patrón especial de éxito
+          confetti({ particleCount: 120, spread: 70, origin: { y: 1 } });
+          
+          const streak = JSON.parse(localStorage.getItem("streak") || '{"count":0,"lastDate":""}');
+          const yesterday = new Date(today);
+          yesterday.setDate(yesterday.getDate() - 1);
+          
+          while (yesterday.getDay() === 5 || yesterday.getDay() === 6) {
+            yesterday.setDate(yesterday.getDate() - 1);
+          }
+          
+          const yesterdayKey = getDateKey(yesterday);
+          
+          if (streak.lastDate === yesterdayKey || streak.lastDate === dateKey) {
+            streak.count++;
+          } else if (!streak.lastDate) {
+            streak.count = 1;
+          } else {
+            streak.count = 1;
+          }
+          
+          streak.lastDate = dateKey;
+          localStorage.setItem("streak", JSON.stringify(streak));
+          
+          renderApp();
+        };
+      }
+
+      updateStats();
+      showRandomQuote();
+    }
+
+    refreshQuoteBtn.onclick = () => {
+      showRandomQuote();
+      vibrate(10);
+    };
+
+    document.getElementById("gearBtn").onclick = () => {
+      vibrate(10);
+      document.getElementById("datePicker").showPicker();
+    };
+
+    document.getElementById("datePicker").onchange = e => {
+      today = new Date(e.target.value + "T12:00:00");
+      renderApp();
+    };
+
+    renderApp();
+  </script>
+
+</body>
+</html>
